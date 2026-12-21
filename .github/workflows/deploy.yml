@@ -40,13 +40,19 @@ jobs:
           VITE_BASE_PATH: /TroLyGD/
         run: npm run build
 
+      - name: Verify built dist output
+        run: |
+          test -f dist/index.html
+          grep -q '/TroLyGD/assets/' dist/index.html
+          ! grep -q 'main\.tsx' dist/index.html
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Upload dist artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: ./dist
 
   deploy:
     environment:
