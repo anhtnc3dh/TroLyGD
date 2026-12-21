@@ -4,9 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
+  const base = process.env.VITE_BASE_PATH || (command === 'build' ? '/TroLyGD/' : '/');
   return {
-    base: './',
+    base,
     define: {
       global: 'globalThis',
     },
