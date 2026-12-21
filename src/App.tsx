@@ -132,27 +132,49 @@ export default function App() {
 
       const contentType = response.headers.get('content-type') ?? '';
 
-      if (
-        (response.status === 404 || response.status === 405) &&
-        !contentType.includes('application/json')
-      ) {
+      if (!response.ok) {
+        let serverMessage = '';
+        if (contentType.includes('application/json')) {
+          const data = (await response.json().catch(() => null)) as
+            | { error?: string; message?: string }
+            | null;
+          serverMessage = data?.error || data?.message || '';
+        } else {
+          const rawText = (await response.text().catch(() => '')).trim();
+          if (rawText && !rawText.startsWith('<!doctype') && !rawText.startsWith('<html')) {
+            serverMessage = rawText.slice(0, 300);
+          }
+        }
         throw new Error(
-          'Trang đang chạy ở chế độ web tĩnh (như GitHub Pages), chưa có máy chủ backend xử lý /api/generate. Để bảo mật khóa API Gemini, vui lòng triển khai ứng dụng trên nền tảng hỗ trợ Node/Serverless (như AI Studio, Vercel, Render hoặc Railway) và cấu hình biến môi trường GEMINI_API_KEY trên máy chủ.'
+          serverMessage ||
+            `Yêu cầu tới /api/generate thất bại (HTTP ${response.status}${
+              response.statusText ? ` ${response.statusText}` : ''
+            }).`
         );
       }
 
-      if (!response.ok || contentType.includes('application/json')) {
+      if (contentType.includes('application/json')) {
         const data = (await response.json().catch(() => null)) as
-          | { error?: string }
+          | { text?: string; content?: string; error?: string }
           | null;
-        throw new Error(
-          data?.error || 'Không thể kết nối tới máy chủ để tạo tài liệu.'
-        );
+        if (data?.error) {
+          throw new Error(data.error);
+        }
+        const text = (data?.text ?? data?.content ?? '').trim();
+        if (!text) {
+          throw new Error(
+            'Máy chủ trả về phản hồi rỗng. Vui lòng thử lại với mô tả chi tiết hơn.'
+          );
+        }
+        setGeneratedContent(text);
+        return;
       }
 
       if (!response.body || !contentType.includes('text/event-stream')) {
         throw new Error(
-          'Không nhận được luồng phản hồi hợp lệ từ máy chủ API. Vui lòng kiểm tra cấu hình triển khai máy chủ.'
+          `Phản hồi từ /api/generate không đúng định dạng (HTTP ${response.status}, content-type: ${
+            contentType || 'không xác định'
+          }). Vui lòng kiểm tra cấu hình route /api/generate trên máy chủ.`
         );
       }
 
