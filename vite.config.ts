@@ -4,8 +4,11 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(({ command }) => {
-  const base = process.env.VITE_BASE_PATH || (command === 'build' ? '/TroLyGD/' : '/');
+export default defineConfig(({command}) => {
+  const isVercel = process.env.VERCEL === '1' || process.env.VERCEL === 'true';
+  const base =
+    process.env.VITE_BASE_PATH || (command === 'build' && !isVercel ? '/TroLyGD/' : '/');
+
   return {
     base,
     define: {
