@@ -28,14 +28,17 @@ export default function App() {
   useEffect(() => {
     let active = true;
     fetch('/api/config')
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        const type = res.headers.get('content-type') ?? '';
+        return res.ok && type.includes('application/json') ? res.json() : null;
+      })
       .then((data) => {
         if (active && data && typeof data.pinRequired === 'boolean') {
           setPinRequired(data.pinRequired);
         }
       })
       .catch(() => {
-        // Keep default optional hint if config endpoint is unavailable
+        // Bỏ qua khi chạy trên môi trường tĩnh (không có backend API)
       });
 
     return () => {
@@ -129,6 +132,15 @@ export default function App() {
 
       const contentType = response.headers.get('content-type') ?? '';
 
+      if (
+        (response.status === 404 || response.status === 405) &&
+        !contentType.includes('application/json')
+      ) {
+        throw new Error(
+          'Trang đang chạy ở chế độ web tĩnh (như GitHub Pages), chưa có máy chủ backend xử lý /api/generate. Để bảo mật khóa API Gemini, vui lòng triển khai ứng dụng trên nền tảng hỗ trợ Node/Serverless (như AI Studio, Vercel, Render hoặc Railway) và cấu hình biến môi trường GEMINI_API_KEY trên máy chủ.'
+        );
+      }
+
       if (!response.ok || contentType.includes('application/json')) {
         const data = (await response.json().catch(() => null)) as
           | { error?: string }
@@ -138,8 +150,10 @@ export default function App() {
         );
       }
 
-      if (!response.body) {
-        throw new Error('Máy chủ không trả về luồng dữ liệu hợp lệ.');
+      if (!response.body || !contentType.includes('text/event-stream')) {
+        throw new Error(
+          'Không nhận được luồng phản hồi hợp lệ từ máy chủ API. Vui lòng kiểm tra cấu hình triển khai máy chủ.'
+        );
       }
 
       const reader = response.body.getReader();
