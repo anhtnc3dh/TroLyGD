@@ -1,0 +1,6 @@
+{
+  "name": "Trợ Lý Giáo Dục AI",
+  "description": "Ứng dụng hỗ trợ giáo viên Việt Nam soạn thảo giáo án chuẩn Công văn 5512, sáng kiến kinh nghiệm, kế hoạch dạy học và đề kiểm tra tự động bằng Gemini API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
